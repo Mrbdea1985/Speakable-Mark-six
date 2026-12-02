@@ -1,0 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight, Trash2 } from "lucide-react";
+export default function ProjectCard({project,onDelete}) {
+  return <article className="rounded-2xl border border-border bg-card p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate font-semibold">{project.name||"Untitled project"}</h3><p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{project.summary||project.prompt||"No description yet."}</p></div><span className="rounded-full bg-muted px-2 py-1 text-[10px] uppercase tracking-wide">{project.status||"draft"}</span></div><div className="mt-5 flex items-center justify-between"><Link to="/projects/$projectId" params={{projectId:project.id}} className="inline-flex items-center gap-1 text-sm font-semibold text-primary">Open project <ArrowUpRight size={14}/></Link><button type="button" onClick={()=>onDelete(project)} aria-label={`Delete ${project.name}`} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash2 size={15}/></button></div></article>;
+}

@@ -8,7 +8,7 @@ export function validateFiles(files){
  const seen=new Set();let total=0;
  return files.map(f=>{
   if(!f||typeof f.name!=='string'||typeof f.content!=='string')throw new Error('Each file needs a path and text content.');
-  const name=f.name.replace(/\\\\/g,'/');
+  const name=f.name;if(name.includes(String.fromCharCode(92)))throw new Error('Backslashes are not allowed in project paths.');
   if(!name||name.startsWith('/')||name.split('/').some(x=>!x||x==='.'||x==='..')||/^[A-Za-z]:/.test(name))throw new Error('Unsafe project path: '+name);
   if(seen.has(name))throw new Error('Duplicate project path: '+name);seen.add(name);
   const bytes=Buffer.byteLength(f.content,'utf8');if(bytes>MAX_FILE_BYTES)throw new Error('File is too large: '+name);total+=bytes;if(total>MAX_TOTAL_BYTES)throw new Error('Project exceeds the 3 MB source limit.');
@@ -18,14 +18,14 @@ export function validateFiles(files){
 export function runStaticTests(files){
  const safe=validateFiles(files),results=[];
  for(const f of safe){
-  if(/\\.m?js$/i.test(f.name)){
+  if(f.name.toLowerCase().endsWith('.js')||f.name.toLowerCase().endsWith('.mjs')){
    try{new vm.Script(f.content,{filename:f.name});results.push({file:f.name,status:'passed',detail:'JavaScript syntax parsed successfully.'})}
    catch(e){results.push({file:f.name,status:'failed',detail:e.message})}
-  } else if(/\\.json$/i.test(f.name)){
+  } else if(f.name.toLowerCase().endsWith('.json')){
    try{JSON.parse(f.content);results.push({file:f.name,status:'passed',detail:'JSON parsed successfully.'})}
    catch(e){results.push({file:f.name,status:'failed',detail:e.message})}
-  } else if(/\\.html?$/i.test(f.name)){
-   const ok=/<html[\\s>]/i.test(f.content)&&/<\\/html>/i.test(f.content);
+  } else if(f.name.toLowerCase().endsWith('.html')||f.name.toLowerCase().endsWith('.htm')){
+   const lower=f.content.toLowerCase();const ok=lower.includes('<html')&&lower.includes('</html>');
    results.push({file:f.name,status:ok?'passed':'failed',detail:ok?'HTML document has opening and closing html tags.':'HTML document is missing its html root element.'});
   }
  }

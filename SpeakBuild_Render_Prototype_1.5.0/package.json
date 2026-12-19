@@ -1,0 +1,9 @@
+{
+  "name": "speakbuild-render-prototype",
+  "version": "1.5.0",
+  "private": true,
+  "type": "module",
+  "description": "SpeakBuild iPad-first browser prototype hosted on Render",
+  "scripts": {"start": "node server.js", "test": "node --test"},
+  "engines": {"node": ">=20"}
+}

@@ -45,13 +45,25 @@ export function createZip(files){
 }
 export async function generateWithGemini({prompt,files=[],mode='build',tests=null}){
  const key=process.env.GEMINI_API_KEY;if(!key) {const e=new Error('AI provider is not connected. Add a Gemini API key as the GEMINI_API_KEY environment variable in the private Render service settings.');e.status=503;throw e}
- const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
+ const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
  const system='You are SpeakBuild, an autonomous software engineering agent. Return only valid JSON with keys projectName, summary, plan (array), requirements (array), acceptanceCriteria (array), files (array of {name,content}), and notes (array). Return complete source files, not snippets. Preserve existing working features unless asked to change them. Use safe relative file paths. Do not claim tests were run. Keep dependencies minimal. For web projects include a working entry point and responsive styling. For repair, fix the supplied test failures and preserve all files not needing changes.';
  const user={mode,prompt,existingFiles:files,latestTestResults:tests,limits:{maxFiles:120,maxTotalSourceBytes:3000000}};
- const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:JSON.stringify(user)}]}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+ const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({model,input:[{type:'text',text:system+'\n\n'+JSON.stringify(user)}],store:false,thinking_level:'medium'})});
  const raw=await response.text();let body;try{body=JSON.parse(raw)}catch{throw new Error('AI provider returned an unreadable response.')}
- if(!response.ok)throw new Error(body.error?.message||('AI provider request failed: HTTP '+response.status));
- const text=body.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
- let parsed;try{parsed=JSON.parse(text.replace(/^\\s*```(?:json)?/,'').replace(/```\\s*$/,''))}catch{throw new Error('AI response was not valid project JSON.')}
+ if(!response.ok)throw new Error((body.error&&body.error.message)||('AI provider request failed: HTTP '+response.status));
+ const text=(body.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(x=>x.type==='text').map(x=>x.text||'').join('\n');
+ let parsed;try{parsed=JSON.parse(text.replace(/^\s*```(?:json)?/,'').replace(/```\s*$/,''))}catch{throw new Error('AI response was not valid project JSON.')}
  parsed.files=validateFiles(parsed.files);return parsed;
+}
+export async function transcribeWithGemini({audio,mimeType}){
+ const key=process.env.GEMINI_API_KEY;if(!key){const e=new Error('AI provider is not connected.');e.status=503;throw e}
+ if(typeof audio!=='string'||!audio||audio.length>19000000)throw Object.assign(new Error('Audio recording is empty or too large. Please record a shorter message.'),{status:413});
+ const allowed=new Set(['audio/mp4','audio/m4a','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/opus','audio/aac','audio/flac','audio/webm']);
+ const mime=String(mimeType||'audio/mp4').split(';')[0].toLowerCase();if(!allowed.has(mime))throw Object.assign(new Error('This browser audio format is not supported: '+mime),{status:415});
+ const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+ const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({model,input:[{type:'text',text:'Transcribe the spoken words exactly. Return only the transcription, without commentary.'},{type:'audio',data:audio,mime_type:mime}],store:false,thinking_level:'minimal'})});
+ const raw=await response.text();let body;try{body=JSON.parse(raw)}catch{throw new Error('Gemini returned an unreadable transcription response.')}
+ if(!response.ok)throw new Error((body.error&&body.error.message)||('Audio transcription failed: HTTP '+response.status));
+ const transcript=(body.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(x=>x.type==='text').map(x=>x.text||'').join('\n').trim();
+ if(!transcript)throw new Error('No speech was detected. Please try again.');return transcript;
 }

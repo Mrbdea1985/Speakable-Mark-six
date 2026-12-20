@@ -2,7 +2,7 @@ import http from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateWithGemini, runStaticTests, validateFiles, createZip } from './engine.js';
+import { generateWithGemini, transcribeWithGemini, runStaticTests, validateFiles, createZip } from './engine.js';
 
 const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'public');
 const PORT=Number(process.env.PORT||3000);
@@ -10,9 +10,10 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(typeof body==='string'?body:JSON.stringify(body))}
 async function readJson(req){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4_000_000)throw Object.assign(new Error('Request exceeds 4 MB.'),{status:413})}try{return JSON.parse(raw||'{}')}catch{throw Object.assign(new Error('Request body must be valid JSON.'),{status:400})}}
 async function api(req,res,url){
- if(req.method==='GET'&&url.pathname==='/api/status')return send(res,200,{ok:true,aiConfigured:Boolean(process.env.GEMINI_API_KEY),provider:process.env.GEMINI_API_KEY?'Gemini API':'Not connected',model:process.env.GEMINI_MODEL||'gemini-2.5-flash',capabilities:['AI project generation','source validation','bounded AI repair','ZIP packaging']});
+ if(req.method==='GET'&&url.pathname==='/api/status')return send(res,200,{ok:true,aiConfigured:Boolean(process.env.GEMINI_API_KEY),provider:process.env.GEMINI_API_KEY?'Gemini API':'Not connected',model:process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',capabilities:['AI project generation','source validation','bounded AI repair','ZIP packaging']});
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed.'});
  const body=await readJson(req);
+ if(url.pathname==='/api/transcribe'){const transcript=await transcribeWithGemini({audio:body.audio,mimeType:body.mimeType});return send(res,200,{transcript})}
  if(url.pathname==='/api/test'){const files=validateFiles(body.files);return send(res,200,runStaticTests(files))}
  if(url.pathname==='/api/package'){const files=validateFiles(body.files);const zip=createZip(files);res.writeHead(200,{'content-type':'application/zip','content-disposition':'attachment; filename="speakbuild-project.zip"','content-length':zip.length,'cache-control':'no-store'});return res.end(zip)}
  if(url.pathname==='/api/build'){

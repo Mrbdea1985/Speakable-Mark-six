@@ -24,9 +24,10 @@ function resetVoice(){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop()
 $('voice').type='button';
 $('voice').onclick=async()=>{
  try{
+  say('Starting voice input…');
   if(speechRecognition){speechRecognition.stop();return}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const isIPadOS=navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  const isIPadOS=/iPad|iPhone|iPod/i.test(navigator.userAgent)||navigator.platform==='iPad'||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   // iPad browser speech-recognition implementations can fail silently; use the microphone recorder path there.
   if(SR&&!isIPadOS){
    speechRecognition=new SR();speechRecognition.lang=navigator.language||'en-US';speechRecognition.continuous=false;speechRecognition.interimResults=true;

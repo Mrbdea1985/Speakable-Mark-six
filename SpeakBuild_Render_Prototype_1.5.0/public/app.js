@@ -19,7 +19,27 @@ async function pack(){try{sync();const blob=await api('package',{files:state.fil
 $('build').textContent='Build project with SpeakBuild AI';$('build').onclick=build;$('runWorkflow').textContent='Run autonomous build workflow';$('runWorkflow').onclick=build;$('repair').textContent='Repair project with SpeakBuild AI';$('repair').onclick=repair;$('test').onclick=test;$('runQA').onclick=test;$('apply').onclick=preview;$('saveProject').onclick=persist;$('loadProject').onclick=()=>{try{Object.assign(state,JSON.parse(localStorage.getItem('speakbuild-independent-project')));active=0;render();say('Project loaded.')}catch(e){say('No saved project found.')}};
 $('export').onclick=()=>{sync();download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),(state.name||'project')+'.json')};$('exportSource').textContent='Package project as ZIP';$('exportSource').onclick=pack;$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());Object.assign(state,x.project||x);state.history=state.history||[];active=0;render();say('Project imported.')}catch(err){say(err.message)}e.target.value=''};
 $('example').onclick=()=>{$('prompt').value='Build a responsive task manager with add, complete, delete, filtering, and local persistence.'};$('clear').onclick=()=>{$('prompt').value='';say('Description cleared.')};
-$('voice').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return say('Voice recognition is not supported by this browser.');const r=new SR();r.lang=navigator.language||'en-US';r.onresult=e=>$('prompt').value+=' '+e.results[0][0].transcript;r.onerror=()=>say('Voice input failed.');r.start()};
+let voiceRecorder=null,voiceStream=null,voiceChunks=[];
+$('voice').onclick=async()=>{
+ if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();$('voice').disabled=true;$('voice').textContent='Transcribing…';say('Transcribing your voice…');return}
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('This browser does not provide audio recording. Please use Safari on a current iPadOS version and allow microphone access.');
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});voiceChunks=[];
+  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  const mimeType=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);
+  voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
+  voiceRecorder.onerror=()=>{say('The microphone recording failed. Please try again.');$('voice').disabled=false;$('voice').textContent='🎙 Speak';if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop())};
+  voiceRecorder.onstop=async()=>{
+   try{const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/mp4'});if(!blob.size)throw new Error('No audio was captured. Please try again.');
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the microphone recording.'));reader.readAsDataURL(blob)});
+    const audio=String(dataUrl).split(',')[1];const result=await api('transcribe',{audio,mimeType:blob.type||'audio/mp4'});
+    $('prompt').value=($('prompt').value.trim()?$('prompt').value.trim()+' ':'')+result.transcript;say('Voice transcription added to your project description.');
+   }catch(e){say(e.message||'Voice transcription failed. Please try again.')}finally{if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];$('voice').disabled=false;$('voice').textContent='🎙 Speak'}
+  };
+  voiceRecorder.start();$('voice').textContent='■ Stop recording';say('Listening… tap Stop recording when you are finished.');
+ }catch(e){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;$('voice').disabled=false;$('voice').textContent='🎙 Speak';say(e.name==='NotAllowedError'?'Microphone access was denied. Allow microphone access for this website in iPad Settings or Safari website settings.':e.message)}
+};
 $('applyAIResult').onclick=()=>{try{const d=JSON.parse($('aiResult').value.replace(/^\s*```(?:json)?/,'').replace(/```\s*$/,''));if(!Array.isArray(d.files))throw Error('No files array.');state.name=d.projectName||'Imported project';state.summary=d.summary||'';state.plan=d.plan||[];state.requirements=d.requirements||[];state.acceptanceCriteria=d.acceptanceCriteria||[];state.files=d.files;active=0;render();persist();say('Project imported.')}catch(e){say('Import failed: '+e.message)}};
 $('runIntelligentDiagnostics').onclick=test;$('runWorkflowTests').onclick=test;$('markKnownGood').onclick=()=>{sync();localStorage.setItem('speakbuild-known-good-baseline',JSON.stringify(state));say('Known-good snapshot saved locally.')};$('downloadQA').onclick=()=>download(new Blob([$('checks').textContent],{type:'text/plain'}),'speakbuild-qa.txt');$('returnToCodePreview').onclick=preview;
 $('accountGate').hidden=true;$('logoutAccount').hidden=true;$('accountLabel').textContent='';$('manageUsage').hidden=true;$('disconnectChatGPT').hidden=true;$('connectChatGPT').hidden=true;$('modelSelect').replaceChildren(new Option('SpeakBuild server AI','server'));

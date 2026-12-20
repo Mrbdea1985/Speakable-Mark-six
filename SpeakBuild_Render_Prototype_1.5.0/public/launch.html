@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Launched App</title><style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:16px system-ui,sans-serif;background:#f7f5fa;color:#211b29}header{padding:12px 18px;background:#4b287a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}header a{color:#fff}main{padding:12px;max-width:1200px;margin:auto}#app{width:100%;height:calc(100vh - 88px);min-height:420px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 16px #0002}#status{padding:2rem;text-align:center}.small{font-size:13px;opacity:.8}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:16px system-ui,sans-serif;background:#f7f5fa;color:#211b29}header{padding:12px 18px;background:#4b287a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}header a{color:#fff}main{padding:12px;max-width:1200px;margin:auto}#app{width:100%;height:calc(100vh - 88px);min-height:420px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 16px #0002}#status{padding:2rem;text-align:center}
 </style></head><body><header><strong id="appName">Launched App</strong><a href="/" target="_blank" rel="noopener">Open SpeakBuild Studio</a></header><main><div id="status" role="status">Opening your app…</div><iframe id="app" title="Standalone launched application" sandbox="allow-scripts allow-forms allow-modals allow-downloads" hidden></iframe></main>
 <script>
 (async()=>{
@@ -9,11 +9,11 @@ try{
 const hash=location.hash.slice(1),dot=hash.indexOf('.');if(dot<0)throw Error('This app link is incomplete.');
 const mode=hash.slice(0,dot),token=hash.slice(dot+1),b64=token.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-token.length%4)%4);
 const binary=atob(b64),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-let data=bytes;if(mode==='gz.'){if(!('DecompressionStream'in window))throw Error('This browser cannot open this compressed app link. Please update your browser.');data=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
+let data=bytes;if(mode==='gz'){if(!('DecompressionStream'in window))throw Error('This browser cannot open this compressed app link. Please update your browser.');data=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
 const project=JSON.parse(new TextDecoder().decode(data));if(!Array.isArray(project.files))throw Error('The app data is invalid.');
 const get=n=>project.files.find(f=>f.name===n)?.content||'';let doc=get('index.html');if(!doc)throw Error('The project does not contain index.html.');
-doc=doc.replace(/<link[^>]+href=["']styles?\.css["'][^>]*>/gi,'').replace(/<script[^>]+src=["']app\.js["'][^>]*><\\/script>/gi,'');
-doc=doc.replace('</head>', '<style>'+get('styles.css')+'</style></head>').replace('</body>','<script>'+get('app.js').replace(/<\\/script/gi,'<\\\\/script')+'<\\/script></body>');
+doc=doc.replace(/<link[^>]+href=["']styles?\.css["'][^>]*>/gi,'').replace('<script src="app.js"></script>','').replace("<script src='app.js'></script>",'');
+doc=doc.replace('</head>','<style>'+get('styles.css')+'</style></head>').replace('</body>','<script>'+get('app.js').replaceAll('</script','<\\/script')+'<\\/script></body>');
 document.getElementById('appName').textContent=project.name||'Launched App';frame.srcdoc=doc;frame.hidden=false;status.hidden=true;
 }catch(e){status.textContent='Unable to open this app: '+e.message;}
 })();

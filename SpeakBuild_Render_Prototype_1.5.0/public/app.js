@@ -19,41 +19,6 @@ async function pack(){try{sync();const blob=await api('package',{files:state.fil
 $('build').textContent='Build project with SpeakBuild AI';$('build').onclick=build;$('runWorkflow').textContent='Run autonomous build workflow';$('runWorkflow').onclick=build;$('repair').textContent='Repair project with SpeakBuild AI';$('repair').onclick=repair;$('test').onclick=test;$('runQA').onclick=test;$('apply').onclick=preview;$('saveProject').onclick=persist;$('loadProject').onclick=()=>{try{Object.assign(state,JSON.parse(localStorage.getItem('speakbuild-independent-project')));active=0;render();say('Project loaded.')}catch(e){say('No saved project found.')}};
 $('export').onclick=()=>{sync();download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),(state.name||'project')+'.json')};$('exportSource').textContent='Package project as ZIP';$('exportSource').onclick=pack;$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());Object.assign(state,x.project||x);state.history=state.history||[];active=0;render();say('Project imported.')}catch(err){say(err.message)}e.target.value=''};
 $('example').onclick=()=>{$('prompt').value='Build a responsive task manager with add, complete, delete, filtering, and local persistence.'};$('clear').onclick=()=>{$('prompt').value='';say('Description cleared.')};
-let voiceRecorder=null,voiceStream=null,voiceChunks=[],speechRecognition=null;
-function resetVoice(){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];$('voice').disabled=false;$('voice').textContent='🎙 Speak'}
-$('voice').type='button';
-$('voice').onclick=async()=>{
- try{
-  say('Starting voice input…');
-  if(speechRecognition){speechRecognition.stop();return}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const isIPadOS=/iPad|iPhone|iPod/i.test(navigator.userAgent)||navigator.platform==='iPad'||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  // iPad browser speech-recognition implementations can fail silently; use the microphone recorder path there.
-  if(SR&&!isIPadOS){
-   speechRecognition=new SR();speechRecognition.lang=navigator.language||'en-US';speechRecognition.continuous=false;speechRecognition.interimResults=true;
-   let finalText='';$('voice').textContent='■ Stop listening';say('Listening for your voice…');
-   speechRecognition.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}if(interim)say('Hearing: '+interim)};
-   speechRecognition.onerror=e=>{say('Browser voice recognition: '+(e.error||'could not start')+'. Trying microphone recording instead may work.');speechRecognition=null;resetVoice()};
-   speechRecognition.onend=()=>{if(finalText.trim()){$('prompt').value=($('prompt').value.trim()?$('prompt').value.trim()+' ':'')+finalText.trim();say('Voice text added to your project description.')}else if($('voice').textContent==='■ Stop listening')say('No speech was captured. Tap Speak and try again.');speechRecognition=null;resetVoice()};
-   $('voice').disabled=false;speechRecognition.start();return;
-  }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('This browser cannot access microphone recording. Open the website directly in Safari, not inside an embedded browser, and allow microphone access.');
-  $('voice').textContent='Requesting microphone…';say('Requesting microphone permission…');
-  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});voiceChunks=[];
-  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];const mimeType=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
-  voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);
-  voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
-  voiceRecorder.onerror=e=>{say('Microphone recording error: '+(e.error&&e.error.message||'unknown error'));resetVoice()};
-  voiceRecorder.onstop=async()=>{
-   try{const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/mp4'});if(!blob.size)throw new Error('No audio was captured. Please try again.');
-    say('Sending recording for transcription…');const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the recording.'));reader.readAsDataURL(blob)});
-    const result=await api('transcribe',{audio:String(dataUrl).split(',')[1],mimeType:blob.type||'audio/mp4'});
-    $('prompt').value=($('prompt').value.trim()?$('prompt').value.trim()+' ':'')+result.transcript;say('Voice transcription added to your project description.');
-   }catch(e){say('Voice transcription failed: '+e.message)}finally{resetVoice()}
-  };
-  voiceRecorder.start();$('voice').textContent='■ Stop recording';say('Listening… tap Stop recording when finished.');
- }catch(e){resetVoice();say(e.name==='NotAllowedError'?'Microphone permission was denied. Open iPad Settings → Safari → Microphone and allow access, then reload SpeakBuild.':e.name==='NotFoundError'?'No microphone was found on this device.':e.message||'Voice input could not start.')}
-};
 $('applyAIResult').onclick=()=>{try{const d=JSON.parse($('aiResult').value.replace(/^\s*```(?:json)?/,'').replace(/```\s*$/,''));if(!Array.isArray(d.files))throw Error('No files array.');state.name=d.projectName||'Imported project';state.summary=d.summary||'';state.plan=d.plan||[];state.requirements=d.requirements||[];state.acceptanceCriteria=d.acceptanceCriteria||[];state.files=d.files;active=0;render();persist();say('Project imported.')}catch(e){say('Import failed: '+e.message)}};
 $('returnToCodePreview').onclick=preview;
 $('accountGate').hidden=true;$('logoutAccount').hidden=true;$('accountLabel').textContent='';$('manageUsage').hidden=true;$('disconnectChatGPT').hidden=true;$('connectChatGPT').hidden=true;$('modelSelect').replaceChildren(new Option('SpeakBuild server AI','server'));

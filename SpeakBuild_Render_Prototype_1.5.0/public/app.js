@@ -25,5 +25,28 @@ $('accountGate').hidden=true;$('logoutAccount').hidden=true;$('accountLabel').te
 const add=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;return b};
 const actions=document.createElement('div');actions.className='buttons';actions.append(add('sbServerTest','Run server tests',test),add('sbServerRepair','AI repair',repair),add('sbPackage','Download ZIP',pack));$('exportSource').parentElement.append(actions);
 try{const saved=localStorage.getItem('speakbuild-independent-project');if(saved)Object.assign(state,JSON.parse(saved))}catch{}if(!state.files.length){state.files=starter();state.plan=['Describe your application','SpeakBuild generates source files','Run built-in checks','Repair failures','Download ZIP package'];state.summary='Describe a project and select Build project with SpeakBuild AI.'}
-render();status();
+
+async function makeLaunchUrl(){
+ sync();
+ const files=state.files||[];
+ if(!files.length||!files.some(f=>f.name==='index.html'))throw new Error('This project needs an index.html file before it can be launched.');
+ const payload={name:state.name||'My App',files};
+ const bytes=new TextEncoder().encode(JSON.stringify(payload));
+ if(bytes.length>3000000)throw new Error('This app is too large to package into a shareable link. Reduce its source size and try again.');
+ let packed=bytes;
+ if('CompressionStream' in window){const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));packed=new Uint8Array(await new Response(stream).arrayBuffer());}
+ let binary='';for(let i=0;i<packed.length;i+=0x8000)binary+=String.fromCharCode(...packed.subarray(i,i+0x8000));
+ const token=btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ const url=new URL('launch.html',location.href);url.hash=(packed===bytes?'raw.':'gz.')+token;
+ if(url.href.length>1800000)throw new Error('The launch link is too large for a reliable shareable address. Simplify the project and try again.');
+ return url.href;
+}
+if($('launchApp'))$('launchApp').onclick=async()=>{
+ const b=$('launchApp');b.disabled=true;$('launchStatus').textContent='Preparing your standalone app address…';
+ try{const url=await makeLaunchUrl();$('launchUrl').value=url;$('openLaunchedApp').href=url;$('launchResult').hidden=false;$('launchStatus').textContent='Your app is ready. Open it or share its address.';}
+ catch(e){$('launchStatus').textContent=e.message;}
+ finally{b.disabled=false;}
+};
+if($('copyLaunchUrl'))$('copyLaunchUrl').onclick=async()=>{try{await navigator.clipboard.writeText($('launchUrl').value);$('launchStatus').textContent='App address copied.';}catch{$('launchUrl').focus();$('launchUrl').select();$('launchStatus').textContent='Select and copy the address above.';}};
+\nrender();status();
 })();

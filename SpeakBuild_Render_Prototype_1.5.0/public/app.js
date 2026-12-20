@@ -36,7 +36,7 @@ async function makeLaunchUrl(){
  let packed=bytes;
  if('CompressionStream' in window){const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));packed=new Uint8Array(await new Response(stream).arrayBuffer());}
  let binary='';for(let i=0;i<packed.length;i+=0x8000)binary+=String.fromCharCode(...packed.subarray(i,i+0x8000));
- const token=btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ const token=btoa(binary).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
  const url=new URL('launch.html',location.href);url.hash=(packed===bytes?'raw.':'gz.')+token;
  if(url.href.length>1800000)throw new Error('The launch link is too large for a reliable shareable address. Simplify the project and try again.');
  return url.href;

@@ -31,7 +31,7 @@
 <button id="connectChatGPT" hidden type="button">Legacy desktop connection</button>
 <button id="disconnectChatGPT" hidden type="button">Disconnect</button></div></div><div class="modelRow"><label for="modelSelect">AI model</label><select id="modelSelect" disabled><option>Connect ChatGPT to load available models</option></select><button class="secondary" id="manageUsage" disabled>Manage usage</button></div></section>
 <section class="card projectManager"><div class="sectionHeading"><div><h2>Project manager</h2><p class="small">Projects are saved as real files in your Documents / SpeakBuild Projects folder.</p></div><div class="buttons"><button id="newNativeProject">New project</button><button class="secondary" id="refreshProjects">Refresh list</button><button class="secondary" id="openProjectsFolder">Open projects folder</button></div></div><div id="nativeProjects" class="projectList"><p class="small">Loading local projects…</p></div></section>
-<section class="card"><h2>1 · Describe your project</h2><textarea id="prompt" rows="5" placeholder="Describe the software you want to create. Explain its purpose, features and how people will use it."></textarea><div class="buttons"><button id="build">Build project with SpeakBuild AI</button><button class="secondary" id="voice">🎙 Speak</button><button class="secondary" id="example">Load example</button><button class="secondary" id="clear">Clear</button></div><p id="message" role="status" aria-live="polite"></p></section>
+<section class="card"><h2>1 · Describe your project</h2><textarea id="prompt" rows="5" placeholder="Describe the software you want to create. Explain its purpose, features and how people will use it."></textarea><div class="buttons"><button id="build">Build project with SpeakBuild AI</button><button class="secondary" id="example">Load example</button><button class="secondary" id="clear">Clear</button></div><p id="message" role="status" aria-live="polite"></p></section>
 <section class="card ipadHandoff" hidden>
 <h2>Manual handoff (not used)</h2>
 <p>This older manual workflow is retained for compatibility but is not part of the normal build process.</p>
@@ -54,5 +54,5 @@
 <section class="card"><h2>Project history</h2><div id="history">Save snapshots to track changes.</div></section>
 <section class="card accountInfo"><h2>Account & product access</h2><p id="accountProductStatus">SpeakBuild 1.6.0 · Gemini-powered server engine · projects stored locally in this browser.</p></section>
 <section class="card foot"><h3>Development status · SpeakBuild 1.6.0</h3><p>Includes autonomous AI project generation, static validation, up to two AI repair passes, ZIP packaging, and local browser project storage. Static checks do not prove runtime correctness; review and test generated applications before release.</p></section>
-</main><script src="app.js?v=1.7.7"></script>
+</main><script src="app.js?v=1.7.8"></script>
 </body></html>

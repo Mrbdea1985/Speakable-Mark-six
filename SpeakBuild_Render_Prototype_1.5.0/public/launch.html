@@ -12,8 +12,11 @@ const binary=atob(b64),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.
 let data=bytes;if(mode==='gz'){if(!('DecompressionStream'in window))throw Error('This browser cannot open this compressed app link. Please update your browser.');data=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
 const project=JSON.parse(new TextDecoder().decode(data));if(!Array.isArray(project.files))throw Error('The app data is invalid.');
 const get=n=>project.files.find(f=>f.name===n)?.content||'';let doc=get('index.html');if(!doc)throw Error('The project does not contain index.html.');
-doc=doc.replace(/<link[^>]+href=["']styles?\.css["'][^>]*>/gi,'').replace('<script src="app.js"></script>','').replace("<script src='app.js'></script>",'');
-doc=doc.replace('</head>','<style>'+get('styles.css')+'</style></head>').replace('</body>','<script>'+get('app.js').replaceAll('</script','<\\/script')+'<\\/script></body>');
+doc=doc.replace(/<link[^>]+href=["'][^"']*styles?\.css["'][^>]*>/gi,'').replace(/<script[^>]+src=["'][^"']*app\.js["'][^>]*>\s*<\/script>/gi,'');
+doc=doc.replace(/<\/head>/i,'<style>'+get('styles.css')+'</style></head>');
+const appCode=get('app.js').replace(/<\/script/gi,'<\\x2fscript');
+const closeScript='</scr'+'ipt>';
+doc=doc.replace(/<\/body>/i,'<script>'+appCode+closeScript+'</body>');
 document.getElementById('appName').textContent=project.name||'Launched App';frame.srcdoc=doc;frame.hidden=false;status.hidden=true;
 }catch(e){status.textContent='Unable to open this app: '+e.message;}
 })();

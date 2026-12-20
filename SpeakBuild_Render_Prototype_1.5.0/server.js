@@ -41,7 +41,7 @@ const server=http.createServer(async(req,res)=>{
  if(!target.startsWith(ROOT+path.sep)&&target!==path.join(ROOT,'index.html'))return send(res,403,'Forbidden','text/plain; charset=utf-8');
  let info;try{info=statSync(target)}catch{return send(res,404,'Not Found','text/plain; charset=utf-8')}
  if(!info.isFile())return send(res,404,'Not Found','text/plain; charset=utf-8');
- res.writeHead(200,{'content-type':MIME[path.extname(target).toLowerCase()]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','permissions-policy':'camera=(), microphone=(self), geolocation=()','content-security-policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});
+ res.writeHead(200,{'content-type':MIME[path.extname(target).toLowerCase()]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','permissions-policy':'camera=(), microphone=(self), geolocation=()','content-security-policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"});
  if(req.method==='HEAD')return res.end();createReadStream(target).pipe(res);
 });
 server.listen(PORT,'0.0.0.0',()=>console.log(`SpeakBuild 1.6.0 listening on ${PORT}`));

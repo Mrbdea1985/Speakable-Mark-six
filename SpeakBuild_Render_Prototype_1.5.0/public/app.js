@@ -26,7 +26,9 @@ $('voice').onclick=async()=>{
  try{
   if(speechRecognition){speechRecognition.stop();return}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(SR){
+  const isIPadOS=navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  // iPad browser speech-recognition implementations can fail silently; use the microphone recorder path there.
+  if(SR&&!isIPadOS){
    speechRecognition=new SR();speechRecognition.lang=navigator.language||'en-US';speechRecognition.continuous=false;speechRecognition.interimResults=true;
    let finalText='';$('voice').textContent='■ Stop listening';say('Listening for your voice…');
    speechRecognition.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}if(interim)say('Hearing: '+interim)};
